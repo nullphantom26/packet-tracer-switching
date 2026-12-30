@@ -12,6 +12,12 @@ Six PCs share one switch. Can HR, IT and Finance each have their own broadcast d
 
 [Build the lab](VLAN-Configuration/) · [SW1 commands](VLAN-Configuration/SW1.txt)
 
-**Next practical** · 19 — Access & Trunk Ports
+## [19 · Access & Trunk Ports](Access-Trunk-Ports/)
+
+Two switches share one 802.1Q trunk. Why does IT lose connectivity while HR and Finance still work?
+
+[![Two switches and three department pairs](Access-Trunk-Ports/images/01-access-trunk-setup.webp)](Access-Trunk-Ports/)
+
+[Build the lab](Access-Trunk-Ports/) · [SW1 commands](Access-Trunk-Ports/SW1.txt) · [SW2 commands](Access-Trunk-Ports/SW2.txt)
 
 Ayush Jakhmola · [GitHub](https://github.com/nullphantom26)
