@@ -20,4 +20,12 @@ Two switches share one 802.1Q trunk. Why does IT lose connectivity while HR and 
 
 [Build the lab](Access-Trunk-Ports/) · [SW1 commands](Access-Trunk-Ports/SW1.txt) · [SW2 commands](Access-Trunk-Ports/SW2.txt)
 
+## [20 · Inter-VLAN Routing](Inter-VLAN-Routing/)
+
+One router link serves three gateways. Follow an ICMP request from HR to IT and see why the Ethernet destination changes while the IP destination stays the same.
+
+[![Router-on-a-stick topology](Inter-VLAN-Routing/images/01-inter-vlan-topology.webp)](Inter-VLAN-Routing/)
+
+[Build the lab](Inter-VLAN-Routing/) · [R1](Inter-VLAN-Routing/R1.txt) · [SW1](Inter-VLAN-Routing/SW1.txt) · [SW2](Inter-VLAN-Routing/SW2.txt)
+
 Ayush Jakhmola · [GitHub](https://github.com/nullphantom26)
