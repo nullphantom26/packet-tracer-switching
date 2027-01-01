@@ -2,98 +2,143 @@
 
 # Spanning Tree Protocol on three switches
 
-**What changes when the direct path to the root fails?** SW3 moves from Fa0/23 to Fa0/24. Its root cost doubles from 19 to 38, then returns to 19 after restoration.
+**How did PC1 reach PC0 after the direct link between their switches went down?** SW3 started forwarding through SW2. Its cost to the root rose from 19 to 38 and returned to 19 when the direct link came back.
 
 **Packet Tracer project name** · `21-Spanning-Tree-Protocol.pkt`  
 **Fresh build commands** · [SW1](SW1.txt) · [SW2](SW2.txt) · [SW3](SW3.txt)
 
-## 01 · Cable the triangle
+*Figures summarize the recorded lab results. They are illustrations, not original Packet Tracer screenshots.*
 
-Use three Cisco 2950-24 switches. Connect each PC to Fa0/1 with straight-through copper. Use crossover cables between switches. The diagram uses IOS hostnames and Packet Tracer labels.
+## 01 · Build the topology
 
-![Restored VLAN 1 topology with SW3 Fa0/24 blocking](images/stp-topology.webp)
+Connect three Cisco 2950-24 switches in a triangle. Use straight-through cables for the PCs and crossover cables between switches. Switch0 is SW1, Switch1 is SW2 and Switch2 is SW3.
+
+![Three PCs and three switches with an amber indicator on Switch1](images/01-stp-topology.webp)
+
+| Switch | Fa0/1 | Fa0/23 | Fa0/24 |
+|---|---|---|---|
+| SW1 | PC1 | SW2 Fa0/23 | SW3 Fa0/23 |
+| SW2 | PC2 | SW1 Fa0/23 | SW3 Fa0/24 |
+| SW3 | PC0 | SW1 Fa0/24 | SW2 Fa0/24 |
 
 ## 02 · Address the clients
 
-Use mask 255.255.255.0 and leave the gateway unset. The PC1 configuration and the simulated destination PC0 establish the endpoint mapping. PC2 is inferred from the remaining address and ping tests.
+In **Desktop → IP Configuration**, select **Static**. Use mask `255.255.255.0` and leave the gateway unset. All three clients share VLAN 1.
 
-| Client | VLAN 1 access port | IPv4 |
+| PC1 on SW1 | PC2 on SW2 | PC0 on SW3 |
 |---|---|---|
-| PC1 | SW1 Fa0/1 | 192.168.1.10 |
-| PC2 | SW2 Fa0/1 | 192.168.1.20 |
-| PC0 | SW3 Fa0/1 | 192.168.1.30 |
+| 192.168.1.10 | 192.168.1.20 | 192.168.1.30 |
 
-## 03 · Check PVST and trunks
+![PC1 configured with 192.168.1.10 and a 24-bit mask](images/02-stp-ip-configuration.webp)
 
-Run the first block of each command file on all switches before applying priorities. Check `show interfaces trunk` for Fa0/23 and Fa0/24. The captured `show spanning-tree summary` shows PVST, short costs and one blocking port on SW2. The full trunk table was outside the capture.
+## 03 · Check the trunks and PVST
 
-## 04–05 · Compare the default bridge IDs
+Run the first block in each switch file. Pause before changing priorities. Check Fa0/23 and Fa0/24 with `show interfaces trunk`, then run `show spanning-tree summary`. SW2 has one blocking port and two forwarding ports.
 
-Run `show spanning-tree vlan 1` after convergence. All three priorities were 32769. SW3 won with the lowest MAC. SW1 and SW2 each reached it directly at cost 19.
+![All three switches use PVST and short path costs](images/03-pvst-summary.webp)
 
-| Switch | MAC | Fa0/23 | Fa0/24 |
+## 04–05 · Find the original root
+
+Run `show spanning-tree vlan 1` on each switch. All three display priority 32769. SW3 wins because its MAC address is the lowest.
+
+![SW3 identifies itself as root while SW2 blocks Fa0/23](images/04-default-root-election.webp)
+
+| Switch | Bridge MAC | Fa0/23 | Fa0/24 |
 |---|---|---|---|
 | SW1 | 0090.218B.5A5B | Desg FWD | Root FWD |
 | SW2 | 00E0.B075.84BA | Altn BLK | Root FWD |
 | SW3 | 0030.F2A9.3B73 | Desg FWD | Desg FWD |
 
-## 06–09 · Change the root
+SW1 and SW2 both reach SW3 at cost 19. SW1 has the lower bridge ID, so its end of the shared link forwards.
 
-Apply the second block on each switch. In the first attempt SW1 and SW2 both used 4096, so the lower MAC on SW1 broke the tie. The final configuration gives SW2 a priority of 8192. VLAN 1 adds one to each configured value.
+![SW1 reaches SW3 over Fa0/24 and forwards on Fa0/23](images/05-default-port-roles.webp)
 
-| Switch | Configured | Effective | Fa0/23 | Fa0/24 |
-|---|---:|---:|---|---|
-| SW1 | 4096 | 4097 | Desg FWD | Desg FWD |
-| SW2 | 8192 | 8193 | Root FWD | Desg FWD |
-| SW3 | 32768 | 32769 | Root FWD | Altn BLK |
+## 06 · Resolve a priority tie
 
-All three reported root MAC `0090.218B.5A5B`. SW2 and SW3 both had cost 19. SW2 won the shared segment because it had the lower bridge ID.
+The first attempt set both SW1 and SW2 to 4096. SW1 won on MAC address. To make the election predictable, use the final priorities below.
+
+![First attempt with priority 4096 on both switches](images/06-priority-tie.webp)
+
+| Switch | Command in global configuration mode | VLAN 1 priority |
+|---|---|---:|
+| SW1 | `spanning-tree vlan 1 priority 4096` | 4097 |
+| SW2 | `spanning-tree vlan 1 priority 8192` | 8193 |
+| SW3 | `spanning-tree vlan 1 priority 32768` | 32769 |
+
+## 07–09 · Verify the new root and port roles
+
+Run `show spanning-tree vlan 1` again. SW1 reports `This bridge is the root`. Its three connected ports are designated and forwarding.
+
+![SW1 reports root priority 4097 and three designated ports](images/07-sw1-root-bridge.webp)
+
+On SW2, compare **Root ID** with **Bridge ID**. The first identifies SW1 at 4097. The second identifies SW2 at 8193.
+
+![SW2 uses Fa0/23 toward SW1 and remains designated on Fa0/24](images/08-final-priorities.webp)
+
+SW2 and SW3 each have a direct path to SW1. SW2 has the lower bridge ID, so SW3 blocks its end of the SW2–SW3 link.
+
+![SW3 shows Fa0/23 Root FWD and Fa0/24 Altn BLK](images/09-sw3-blocking-port.webp)
 
 ## 10 · Test connectivity
 
-Each captured ping returned four replies with zero loss. PC1 tested .20 and .30, PC2 tested .30 and PC0 tested .10.
+From PC1, ping `192.168.1.20` and `192.168.1.30`. From PC2, ping PC0. From PC0, ping PC1. Each test returned four replies with zero loss.
 
-## 11–12 · Trace control and data traffic
+![PC1, PC2 and PC0 receive replies across VLAN 1](images/10-stp-connectivity.webp)
 
-Filter for STP in Simulation mode to see control events. The capture shows the event list only. Switch to ARP and ICMP and ping 192.168.1.30 from PC1. The trace follows PC1 → Switch0 → Switch2 → PC0 and returns along the same links.
+## 11 · Observe STP events
 
-## Failure and recovery
+In **Simulation**, filter for **STP**. Use **Capture/Forward** to follow control traffic from Switch0 to both neighboring switches.
 
-### 13–14 · Remove the direct path
+![STP events between Switch0, Switch1 and Switch2](images/11-bpdu-simulation.webp)
 
-On PC1 run `ping -t 192.168.1.30`. On SW3 run the following commands in the isolated lab.
+## 12 · Follow one echo request
 
-```cisco
+Filter for **ARP** and **ICMP**. On PC1, run `ping 192.168.1.30`. Match the device names in the event list to the IOS hostnames.
+
+**PC1 → SW1 → SW3 → PC0**
+
+The echo request crosses the direct link. SW2 does not appear in this path.
+
+![PC1 receives replies from PC0 over Switch0 and Switch2](images/12-icmp-packet-analysis.webp)
+
+## 13–14 · Fail the direct link and follow the backup path
+
+In **Realtime**, start `ping -t 192.168.1.30` on PC1. Disable the direct link on SW3.
+
+```text
 configure terminal
-interface fa0/23
-shutdown
+interface fastEthernet0/23
+ shutdown
 end
 show spanning-tree vlan 1
 ```
 
-The direct link went down. SW3 still listed SW1 as root and selected Fa0/24 as Root FWD at cost 38 (19 + 19). Replies were visible after convergence. The capture does not establish the interruption duration.
+![The direct link from SW1 to SW3 is down](images/13-link-failure.webp)
 
-### 15 · Restore Fa0/23
+**PC1 → SW1 → SW2 → SW3 → PC0**
 
-```cisco
+SW1 remained root. SW3 selected Fa0/24, and PC1 received replies over the two-link path. The capture shows connectivity after convergence. It does not measure the outage duration.
+
+![Direct link down while SW3 uses Fa0/24 at cost 38 and PC1 receives replies](images/14-stp-failover.webp)
+
+## 15 · Restore the direct link
+
+```text
 configure terminal
-interface fa0/23
-no shutdown
+interface fastEthernet0/23
+ no shutdown
 end
+show spanning-tree vlan 1
 ```
 
-After convergence, SW3 showed Fa0/23 Root FWD at cost 19 and Fa0/24 Altn BLK. To verify client traffic after restoration, repeat `ping 192.168.1.30` on PC1. Save the restored switch configuration with `write memory`.
+![SW3 reports FastEthernet0/23 and its line protocol back up](images/15-link-restoration.webp)
 
-```mermaid
-flowchart TD
- A[Compare priorities] --> B{Tie?}
- B -->|Yes| C[Lowest MAC wins]
- B -->|No| D[Lowest priority wins]
- C --> E[Select root and designated ports]
- D --> E
- E --> F[Block the alternate path]
- F --> G[Direct link fails]
- G --> H[SW3 forwards via SW2 · cost 38]
- H --> I[Restore link and verify cost 19]
- style H fill:#fef3c7,color:#78350f,stroke:#b45309
-```
+After convergence, [SW3’s port table](images/09-sw3-blocking-port.webp) confirms that Fa0/23 returned to service and Fa0/24 resumed blocking.
+
+| SW3 | Direct link down | Direct link restored |
+|---|---|---|
+| Fa0/23 | Down | Root FWD |
+| Fa0/24 | Root FWD | Altn BLK |
+| Root cost | 38 | 19 |
+
+Repeat the ping from PC1 to PC0. Run `write memory` on each switch and save the project as `21-Spanning-Tree-Protocol.pkt`.
