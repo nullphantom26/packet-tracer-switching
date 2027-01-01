@@ -1,0 +1,22 @@
+enable
+configure terminal
+hostname SW2
+spanning-tree mode pvst
+interface fastEthernet 0/1
+switchport mode access
+switchport access vlan 1
+no shutdown
+exit
+interface range fastEthernet 0/23 - 24
+switchport mode trunk
+no shutdown
+end
+show interfaces trunk
+show spanning-tree vlan 1
+! Pause here on all three switches to record the default election.
+! Apply the following lines only after recording the baseline.
+configure terminal
+spanning-tree vlan 1 priority 8192
+end
+write memory
+show spanning-tree vlan 1

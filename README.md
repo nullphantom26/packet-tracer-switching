@@ -28,4 +28,12 @@ One router link serves three gateways. Follow an ICMP request from HR to IT and 
 
 [Build the lab](Inter-VLAN-Routing/) · [R1](Inter-VLAN-Routing/R1.txt) · [SW1](Inter-VLAN-Routing/SW1.txt) · [SW2](Inter-VLAN-Routing/SW2.txt)
 
+## [21 · Spanning Tree Protocol](Spanning-Tree-Protocol/)
+
+Which port takes over when the direct link to the root fails? Watch SW3 switch paths and return to its original cost after recovery.
+
+[![VLAN 1 after link recovery](Spanning-Tree-Protocol/images/stp-topology.webp)](Spanning-Tree-Protocol/)
+
+[Build the lab](Spanning-Tree-Protocol/) · [SW1](Spanning-Tree-Protocol/SW1.txt) · [SW2](Spanning-Tree-Protocol/SW2.txt) · [SW3](Spanning-Tree-Protocol/SW3.txt)
+
 Ayush Jakhmola · [GitHub](https://github.com/nullphantom26)
